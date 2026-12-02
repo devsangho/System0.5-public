@@ -5,7 +5,7 @@
 <script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System 0.5: Learning to Restore Nominal VLA Execution Under Unknown Low-Level Changes</title>
-<meta name="description" content="System 0.5 is a learned layer between a frozen vision-language-action (VLA) policy and the robot's controller that corrects each command toward the nominal execution of its action chunk when controllers, gains or joints change. It identifies the current low-level system from its own history of commands and measured motion and is trained on the tracking error through a learned forward model, without any task reward.">
+<meta name="description" content="System 0.5 is a learned layer between a frozen vision-language-action (VLA) policy and the robot's controller that corrects each command toward the nominal execution of its action chunk when controllers, gains or joints change. It identifies the current low-level system from its own recent commands and the measured motion and is trained without reinforcement learning to reduce the tracking error through a learned forward model.">
 <link rel="canonical" href="https://devsangho.github.io/System0.5-public/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1, max-snippet:-1">
 <meta name="author" content="Sangho Yun, Minsoo Kim, Hwanjo Yu">
@@ -20,7 +20,7 @@
 <meta property="og:title" content="System 0.5: Learning to Restore Nominal VLA Execution Under Unknown Low-Level Changes">
 <meta property="og:description" content="A learned layer between a frozen VLA and System 0 that restores each chunk's nominal execution. 72.7% vs 56.6% on RoboStress; 9.0 to 1.2 mm tracking error on a real UR5e.">
 <meta property="og:url" content="https://devsangho.github.io/System0.5-public/">
-<meta property="og:updated_time" content="2026-11-28T18:00:00+09:00">
+<meta property="og:updated_time" content="2026-12-02T18:00:00+09:00">
 <meta property="og:image" content="https://devsangho.github.io/System0.5-public/static/og.jpg?v=3">
 <meta property="og:image:secure_url" content="https://devsangho.github.io/System0.5-public/static/og.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
@@ -32,7 +32,7 @@
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="919">
-<meta property="og:image:alt" content="Overview of System 0.5: (a) deployment, where the encoder summarizes the history as z and the action head corrects the chunk; (b) training in simulation through the sensitivity J of a frozen forward model">
+<meta property="og:image:alt" content="Overview of System 0.5: (a) deployment, where the encoder summarizes the history as z and the action head corrects the chunk; (b) training in simulation, where the tracking error against a simulator copy under the nominal System 0 is reduced through the sensitivity J of a forward model">
 <meta property="og:video" content="https://devsangho.github.io/System0.5-public/static/videos/pair-001.mp4">
 <meta property="og:video:secure_url" content="https://devsangho.github.io/System0.5-public/static/videos/pair-001.mp4">
 <meta property="og:video:type" content="video/mp4">
@@ -40,7 +40,7 @@
 <meta property="og:video:height" content="240">
 <meta property="og:video:alt" content="Real UR5e, one placement: pass-through, online gain calibrator and System 0.5 side by side at 4x real time">
 <meta property="article:published_time" content="2026-11-23T11:00:00+09:00">
-<meta property="article:modified_time" content="2026-11-28T18:00:00+09:00">
+<meta property="article:modified_time" content="2026-12-02T18:00:00+09:00">
 <meta property="article:author" content="Sangho Yun">
 <meta property="article:author" content="Minsoo Kim">
 <meta property="article:author" content="Hwanjo Yu">
@@ -102,7 +102,7 @@
     "@id": "https://devsangho.github.io/System0.5-public/#paper"
    },
    "primaryImageOfPage": "https://devsangho.github.io/System0.5-public/static/og.jpg?v=3",
-   "dateModified": "2026-11-28",
+   "dateModified": "2026-12-02",
    "inLanguage": "en"
   },
   {
@@ -113,7 +113,7 @@
    "alternativeHeadline": "System 0.5",
    "url": "https://devsangho.github.io/System0.5-public/",
    "mainEntityOfPage": "https://devsangho.github.io/System0.5-public/",
-   "abstract": "A vision-language-action (VLA) policy is trained under one controller and robot body, its nominal System 0, but System 0 changes in use. Joint faults lower the LIBERO success of pi0.5 from above 95% to below 57%. Existing remedies adapt the policy with further training, or keep it frozen and correct its execution. We present System 0.5, a layer below a frozen VLA that corrects each command toward the nominal execution, the motion that the nominal System 0 would produce for the same action chunk. The tracking error is the distance of the executed motion from the nominal execution, and success falls as it grows. The layer identifies System 0 from its own history and is trained on this error through a learned forward model, without any task reward. Under eight changes of System 0 outside the training distribution, success rises more where System 0.5 lowers the error more. The same layer trained toward the command lowers success from 76.9% (no layer) to 25.6%. System 0.5 outperforms four baselines under these changes and in our experiments exceeds the best mean success reported on two joint-fault benchmarks. The layer retrained for a real UR5e lowers the tracking error in free motion by 87% and more than halves the median task time.",
+   "abstract": "Vision-language-action (VLA) policies output action chunks that a controller and the robot body, jointly termed System 0, convert into motion. During deployment, System 0 departs from the nominal System 0 under which the demonstrations were recorded, so that identical chunks yield a different motion. The tracking error is the distance between the executed motion and the nominal execution, that is, the motion under the nominal System 0. On two joint-fault benchmarks, such changes lower the LIBERO success of pi0.5 from above 95% to below 57%. Existing methods cannot restore the nominal execution in real time when a new change occurs. We propose System 0.5, a layer between a frozen VLA and System 0 that corrects each command toward the nominal execution of its chunk. System 0.5 identifies System 0 from its own recent commands and the measured motion, and is trained without reinforcement learning to reduce the tracking error through a learned forward model. Across eight changes of System 0 outside the training distribution, success rises more where System 0.5 lowers the error more, and System 0.5 outperforms four baselines. Trained toward the command instead, the same layer lowers success from 76.9% (no layer) to 25.6%. In our experiments, System 0.5 exceeds the best mean success reported on both joint-fault benchmarks, and on a real UR5e it lowers the tracking error in free motion by 87% and cuts the median task time by more than half.",
    "keywords": [
     "System 0.5",
     "vision-language-action",
@@ -205,7 +205,7 @@
      "name": "Why not make the arm follow the command?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Under LIBERO's own controller the hand moves about 0.22 of each commanded step per tick, and the policy learned this partial motion. Trained toward the command instead of the nominal execution, the same layer succeeds in 25.6% of episodes under changes outside its training distribution, against 76.9% for the policy without a layer. In a run that records the tracking error, it raises the error to 15.4 mm, against 6.8 mm without a layer and 6.0 mm for System 0.5."
+      "text": "The command coincides with the nominal execution only when the controller completes each command within one tick or when the demonstrated actions are themselves the executed motion. Under LIBERO's own controller the hand moves about 0.22 of each commanded step per tick, and the policy learned this partial motion. Trained toward the command instead of the nominal execution, the same layer succeeds in 25.6% of episodes under changes outside its training distribution, against 76.9% for the policy without a layer. In the run of all 11 methods, which records the tracking error, it raises the error to 15.4 mm, against 6.8 mm without a layer and 6.0 mm for System 0.5."
      }
     },
     {
@@ -245,7 +245,7 @@
      "name": "What are the limits of System 0.5?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "The layer assumes that its own measurements are not delayed; on the UR5e, whose measurements are late, the second layer is trained with the measurement lag varied. On the UR5e it lowers the tracking error at every one of 30 placements and completes 21 of 30 trials against 16 without a layer (one-sided sign test p = 0.063); the change on that arm shortens every step without changing its direction, so its measured cost is time. Under a joint range limit or a lock, where no command can produce part of the motion, System 0.5 improves on base by 3.5 to 7.6 points, against 17.5 to 18.0 points under joint friction."
+      "text": "Under two of the eight changes outside the training distribution the tracking error rises: under a rate limit on commands, which bounds the change of the command within one tick and thereby the correction, and under a height-dependent stiffness during the first second of an episode (10.5 mm against 4.5 mm without a layer at the middle setting), because the history at that time still comes from the previous episode. In replay under the nominal System 0, the layer raises the tracking error by 0.7 mm. The layer trained in LIBERO assumes that its measurements are not delayed. For the UR5e, whose measurements are late, System 0.5 was retrained in a kinematic simulator fitted to that robot with the measurement delay varied, so the change there lies within its training distribution. On the UR5e it lowers the tracking error at every one of 30 placements and completes 21 of 30 trials against 16 without a layer (one-sided sign test p = 0.063). Under a joint range limit or a lock, where no command can produce part of the motion, System 0.5 improves on base by 3.5 to 7.6 points, against 17.5 to 18.0 points under joint friction."
      }
     },
     {
@@ -535,7 +535,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="static/system05.css?v=20261128">
+<link rel="stylesheet" href="static/system05.css?v=20261202">
 </head>
 <body>
 
@@ -635,7 +635,7 @@
         <div class="label"><span class="no">02</span>Key idea</div>
         <h2>Not the Command, the Learned Motion</h2>
       </div>
-      <p class="lede">A remedy that covers every change is to make the arm follow the command. But under LIBERO's own controller the hand moves only <b>0.22 of each commanded step per tick</b>, and the demonstrations recorded this partial motion. Following the command moves the hand about four times as far per tick, into states the policy never learned to act from.</p>
+      <p class="lede">A remedy that covers every change is to make the arm follow the command. But the command coincides with the nominal execution only when the controller completes each command within one tick or when the demonstrated actions are themselves the executed motion. Under LIBERO's own controller the hand moves only <b>0.22 of each commanded step per tick</b>, and the demonstrations recorded this partial motion. Following the command moves the hand about four times as far per tick, into states the policy never learned to act from.</p>
     </div>
     <div class="two-col even">
       <div class="reveal">
@@ -645,10 +645,10 @@
         <p class="cap">Schematic of one chunk with the measured nominal ratio of 0.22. The dashed arrows are the steps the ten commands ask for.</p>
       </div>
       <div class="reveal">
-        <h3 class="sub">Change only the training target</h3>
-        <p class="text">Same layer, same data, same losses. Success over eight changes outside the training distribution (40 episodes each):</p>
-        <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · LIBERO</span><span class="spacer"></span><button class="pill-btn" type="button" id="target-replay">↻ Replay</button></div><div class="chart-title"><b>Success by training target</b><span>% · 8 × 40 episodes</span></div><div class="hb" id="target-bars"></div></div>
-        <p class="cap">Dashed line: π<sub>0.5</sub> without a layer (pass-through). Trained toward the command, the layer falls far below doing nothing. Values from the paper's ablation (Fig. 3).</p>
+        <h3 class="sub">Change only the reference</h3>
+        <p class="text">Two layers that differ only in their reference. Success over the eight changes outside the training distribution (40 episodes each):</p>
+        <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · LIBERO</span><span class="spacer"></span><button class="pill-btn" type="button" id="target-replay">↻ Replay</button></div><div class="chart-title"><b>Success by reference of the layer</b><span>% · 8 × 40 episodes</span></div><div class="hb" id="target-bars"></div></div>
+        <p class="cap">Dashed line: π<sub>0.5</sub> without a layer (pass-through). Trained toward the command, the layer lowers success from 76.9% to 25.6%. Values from the paper's ablations (Table II).</p>
       </div>
     </div>
 
@@ -720,7 +720,7 @@
         <div class="label"><span class="no">04</span>Action head</div>
         <h2>A Correction With Structure</h2>
       </div>
-      <p class="lede">From <span class="mono">z</span>, the head outputs four terms. A <b>lead mix</b> blends in actions the chunk plans up to four ticks ahead, for a delayed System 0. A <b>3×3 matrix</b> rescales and rotates the translation commands, three <b>factors</b> rescale the rotation commands, and a <b>residual</b> adds what remains.</p>
+      <p class="lede">From <span class="mono">z</span>, the head outputs two types of terms. The first type addresses changes whose inverse has a closed form: a <b>lead mix</b> of four weights on the actions planned one to four ticks ahead, for delays, and a <b>3×3 matrix</b> and three <b>factors</b> that transform the translation and rotation commands. The second type is a <b>residual</b> for the remaining changes.</p>
     </div>
     <div class="two-col even">
       <div class="reveal">
@@ -734,7 +734,7 @@
           <div class="eq">Ã = Ā<sub>0</sub> + Σ<sub>l=1..4</sub> α<sub>l</sub>(Ā<sub>l</sub> − Ā<sub>0</sub>)</div>
           <div class="eq">u<sup>p</sup> = (I + δK) Ã<sup>p</sup> + r<sup>p</sup> &nbsp;&nbsp; u<sup>R</sup> = (1 + δk) ⊙ Ã<sup>R</sup> + r<sup>R</sup></div>
           <p class="cap" id="head-cap"></p>
-          <p class="cap">Zero outputs give pass-through, and a head that directly outputs the correction reaches a similar error. Under a command frame rotated by ±30°, the off-diagonal entries of δK reach 0.29 to 0.47, where the closed-form inverse has 0.50, and the head&rsquo;s lead grows with the delay.</p>
+          <p class="cap">Zero outputs give pass-through. The closed-form terms can be compared with the inverse of the change, and a head without them reaches 6.1&nbsp;mm in replay on the validation System&nbsp;0s, against 6.2&nbsp;mm for System&nbsp;0.5 (paper Table&nbsp;II). In a probe on three episodes of one task, under a command frame rotated by ±30°, the off-diagonal entries of δK reach 0.29 to 0.47, where the inverse has 0.50, and the head&rsquo;s lead grows with the delay.</p>
         </div>
       </div>
     </div>
@@ -768,13 +768,13 @@
         <div class="card">
           <span class="tag">Counterfactual error</span>
           <div class="eq">e′ = e + Σ J (u′ − u)</div>
-          <p class="cap">The loss per tick is ρ(‖e<sup>p</sup>‖²) + ρ(‖e<sup>R</sup>‖²) + ρ((e<sup>F</sup>)²) with ρ(s) = log(1+s), on position (per 1 cm), orientation (per 0.1 rad) and excess contact force (per 20 N). Training replays recorded π<sub>0.5</sub> chunks and never queries the VLA.</p>
+          <p class="cap">The loss per tick is ρ(‖e<sup>p</sup>‖²) + ρ(‖e<sup>R</sup>‖²) + ρ((e<sup>f</sup>)²) with ρ(s) = log(1+s), on position (per 1 cm), orientation (per 0.1 rad) and excess contact force (per 20 N). Training replays recorded π<sub>0.5</sub> chunks and never queries the VLA.</p>
         </div>
       </div>
     </div>
     <figure class="fig-plate reveal block">
-      <img src="static/img/system05_method.webp" width="2400" height="919" alt="Overview of System 0.5: deployment with the encoder and action head below a frozen VLA, and training in simulation through the sensitivity of a frozen forward model." loading="lazy">
-      <figcaption><span class="figno">Fig. 2</span><b>Overview of System&nbsp;0.5.</b> (a) Deployment. Once per tick, the encoder summarizes the layer's history and RLS statistics as a vector z, and the action head corrects the chunk. (b) Training in simulation through the sensitivity J of a frozen forward model.</figcaption>
+      <img src="static/img/system05_method.webp" width="2400" height="919" alt="Overview of System 0.5: deployment with the encoder and action head below a frozen VLA, and training in simulation in three steps: run the layer under a random change, measure the tracking error against a simulator copy, reduce it through the sensitivity of a forward model." loading="lazy">
+      <figcaption><span class="figno">Fig. 2</span><b>Overview of System&nbsp;0.5.</b> (a) Deployment. At every tick, the encoder maps the history of System&nbsp;0.5 and the RLS statistics to a vector z, and the action head outputs the correction Δu. (b) Training in simulation. System&nbsp;0.5 executes recorded π<sub>0.5</sub> chunks under a System&nbsp;0 with a random change, a copy of the simulator executes the same chunks under the nominal System&nbsp;0, and the difference between the two motions, the tracking error, is reduced through the sensitivity J of a forward model.</figcaption>
     </figure>
   </div>
 </section>
@@ -787,7 +787,7 @@
         <div class="label"><span class="no">06</span>Results</div>
         <h2>Above the Best Reported Success</h2>
       </div>
-      <p class="lede">Both benchmarks reimplemented with our 40 LIBERO tasks and the public π<sub>0.5</sub> checkpoint. Their fault types appear in our training families; their parameter combinations, scenarios and initial states do not. Gain over base: <b>2.8×</b> that of SC-VLA and <b>2.4×</b> that of J-PARC.</p>
+      <p class="lede">Both benchmarks are reimplemented with our 40 LIBERO tasks and the public π<sub>0.5</sub> checkpoint, and the reimplementation reproduces the reported mean base success to within 2.7 and 0.2 points. Their fault types appear in our training families; their parameter combinations, scenarios and initial states do not. Relative to the base in each paper, System 0.5 improves success by <b>21.0</b> and <b>11.5</b> points, and SC-VLA and J-PARC by 7.5 and 4.9 points.</p>
     </div>
     <div class="reveal">
       <div class="kpis" id="ext-kpis"></div>
@@ -803,10 +803,10 @@
     <div class="two-col even block">
       <div class="reveal">
         <div class="label">Outside the training distribution</div>
-        <h3 class="sub">Eight changes whose form never appears in training</h3>
-        <p class="text">A curl force field, a joint-space impedance controller, quantized commands and five more, on the ten LIBERO-Spatial tasks. Each strength was fixed before training. System 0.5 outperforms pass-through and all four baselines after Holm's correction.</p>
+        <h3 class="sub">Eight changes of types absent from training</h3>
+        <p class="text">A direction-dependent command gain, a curl force field, a joint-space impedance controller, quantized commands and four more, on the ten LIBERO-Spatial tasks in four layouts each. Each change has one strength parameter with a weak, a middle and a strong setting, and the pre-specified test uses the middle setting. System 0.5 outperforms pass-through and each of the four baselines after Holm's correction.</p>
         <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · LIBERO</span><span class="spacer"></span><button class="pill-btn" type="button" id="q2-replay">↻ Replay</button></div><div class="chart-title"><b>Success outside the training distribution</b><span>% · 8 × 40 episodes</span></div><div class="hb" id="q2-bars"></div></div>
-        <p class="cap">Mean success over 8 changes × 40 episodes. The run shown, fixed before testing, is the lowest of ten training seeds (84.7 to 90.6%), all above the best baseline.</p>
+        <p class="cap">Mean success over 8 changes × 40 episodes. The run shown, fixed before testing, is the lowest of ten training seeds (84.7 to 90.6%, mean 87.2 ± 2.3), all above the best baseline.</p>
       </div>
       <div class="reveal">
         <div class="label">Other policies</div>
@@ -820,15 +820,16 @@
     <div class="block">
       <div class="label reveal">Tracking error and success</div>
       <h3 class="sub reveal">Success rises where the error falls</h3>
-      <p class="text reveal">Over the eight changes at three strengths each (24 conditions, 2,000 episodes), System&nbsp;0.5 changes the error while System&nbsp;0 stays fixed. Success rises more where it lowers the error more, and over the 11 methods success falls as the error rises. The layer trained toward the command reaches 15.4&nbsp;mm and 27.8%, against 6.0&nbsp;mm and 87.8% for System&nbsp;0.5 and 6.8&nbsp;mm and 76.2% for pass-through. The two layers differ only in the reference.</p>
+      <p class="text reveal">Over the eight changes at three settings each (24 conditions), the run with System&nbsp;0.5 and the run without it share the same System&nbsp;0 and scenes and differ only in the layer. In 20 of the 24 conditions, success does not fall when System&nbsp;0.5 lowers the error and does not rise when it raises the error, and success rises more where it lowers the error more. Under pass-through, a stronger setting raises the error and lowers success in 7 of the eight changes. Across the 11 methods at the middle setting, success falls as the error rises. The layer trained toward the command averages 15.4&nbsp;mm and 27.8%, against 6.0&nbsp;mm and 87.8% for System&nbsp;0.5 and 6.8&nbsp;mm and 76.2% for pass-through. The two layers differ only in their reference, so the difference of 60.0 points is the effect of the reference.</p>
       <div class="two-col even">
         <div class="reveal">
           <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · LIBERO</span><span class="spacer"></span><button class="pill-btn" type="button" id="sweep-replay">↻ Replay</button></div><div class="chart-title"><b>Change of error vs change of success</b><span>% · points · 24 conditions</span></div><div class="chart-scroll narrow"><svg id="sweep" class="chart" viewBox="0 0 560 400" role="img" aria-label="For 24 conditions, the change of tracking error against the change of success that System 0.5 makes relative to pass-through"></svg></div></div>
           <p class="cap">System 0.5 minus pass-through on the same 40 scenes per condition. Spearman ρ = −0.51, one-sided permutation p = 0.007. Success rises by 17.3 points on average where the error falls by at least 10%, by 8.5 where it falls less and by 2.1 where it rises. Points beyond +60% are drawn at the edge with their value.</p>
+          <p class="cap">System 0.5 lowers the error by 2 to 71% at all three settings of six changes. The error rises under the rate limit on commands, which bounds the change of the command within one tick and thereby the correction, and under the height-dependent stiffness, where it rises during the first second of the episode (10.5&nbsp;mm against 4.5&nbsp;mm for pass-through at the middle setting) because the history at that time still comes from the previous episode.</p>
         </div>
         <div class="reveal">
           <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · LIBERO</span><span class="spacer"></span><button class="pill-btn" type="button" id="scatter-replay">↻ Replay</button></div><div class="chart-title"><b>Tracking error vs success</b><span>mm · % · 11 methods</span></div><div class="chart-scroll narrow"><svg id="scatter" class="chart" viewBox="0 0 560 400" role="img" aria-label="Scatter of tracking error against success for eleven methods"></svg></div></div>
-          <p class="cap">Run of all 11 methods on the eight changes (3,640 episodes). Error: mean distance of the hand from its nominal execution over the first 3 s of an episode. Spearman ρ = −0.93, and −0.90 without the command reference. Hover or tap a point for its name.</p>
+          <p class="cap">Run of all 11 methods on the eight changes at the middle setting (3,640 episodes). Error: mean distance of the hand from its nominal execution over the first 3 s of an episode. Spearman ρ = −0.93, and −0.90 without the command reference. Hover or tap a point for its name.</p>
         </div>
       </div>
     </div>
@@ -843,17 +844,17 @@
         <div class="label"><span class="no">07</span>Real robot</div>
         <h2>UR5e: 9.0 → 1.2&nbsp;mm, Half the Task Time</h2>
       </div>
-      <p class="lede">π<sub>0.5</sub> fine-tuned on 29 demonstrations sends one command every 0.29 s. Without a layer, the robot executes only <b>44% of each commanded step</b>, because each pose it receives is the step added to a pose read 0.26 s earlier. A second layer, trained with the same losses on a kinematic simulator of this arm, runs against pass-through and an online gain calibrator, in rotating order at 30 toy placements. The median task time falls with the error, from 114 s to 62 s with the calibrator and 54 s with System 0.5.</p>
+      <p class="lede">π<sub>0.5</sub>, fine-tuned on 29 demonstrations whose actions were recorded as executed state changes, sends one command every 0.29 s, so on this robot the nominal execution coincides with the command. Without a layer, the arm executes only <b>44% of each commanded step</b> on average, because each sent pose equals the commanded step plus a pose read 0.26 s earlier. System 0.5, retrained with the same loss in a kinematic simulator fitted to 100 earlier runs of this robot, runs against pass-through and an online calibrator that sets one gain each for translation and rotation, in rotating order at 30 object placements. The median task time falls with the error, from 114 s to 62 s with the calibrator and 54 s with System 0.5.</p>
     </div>
     <div class="kpis reveal" id="hw-kpis"></div>
     <div class="two-col even">
       <div class="reveal">
         <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · UR5e</span><span class="spacer"></span><button class="pill-btn" type="button" id="dumb-replay">↻ Replay</button></div><div class="chart-title"><b>Tracking error per placement</b><span>mm · 30 placements</span></div><div class="chart-scroll narrow"><svg id="hw-dumb" class="chart" viewBox="0 0 560 520" role="img" aria-label="Tracking error at each of 30 placements for pass-through, the calibrator and System 0.5"></svg></div></div>
-        <p class="cap">Hand distance from the nominal execution, averaged over the chunks in free motion. One-sided paired Wilcoxon test fixed before the experiment, p = 9×10<sup>−10</sup>; against the calibrator, two-sided p = 4×10<sup>−6</sup>.</p>
+        <p class="cap">Hand distance from the nominal execution, averaged over the chunks in free motion. Pre-specified one-sided paired Wilcoxon test, p = 9×10<sup>−10</sup>; against the calibrator, two-sided p = 4×10<sup>−6</sup>.</p>
       </div>
       <div class="reveal">
         <div class="chart-card"><div class="controls"><span class="schematic-tag measured-tag">measured · UR5e</span><span class="spacer"></span><button class="pill-btn" type="button" id="cdf-replay">↻ Replay</button></div><div class="chart-title"><b>Completed trials over time</b><span>of 30 per method · 120 s limit</span></div><div class="chart-scroll narrow"><svg id="hw-cdf" class="chart" viewBox="0 0 560 520" role="img" aria-label="Cumulative completed trials against time for three methods"></svg></div></div>
-        <p class="cap">Trials completed within each time, of 30 per method; 120 s limit. Within 60 s, pass-through completes none, the calibrator 15 and System 0.5 18. At 120 s: 16, 16 and 21. The operator labeled each trial; all 90 labels match the logged gripper opening in the release region.</p>
+        <p class="cap">Trials completed within each time, of 30 per method; 120 s limit. Within 60 s, pass-through completes none, the calibrator 15 and System 0.5 18. At 120 s: 16, 16 and 21. An operator not blinded to the method judged success within 120 s, and all 90 labels match the logged gripper opening in the release region.</p>
       </div>
     </div>
 
@@ -880,12 +881,12 @@
     <div class="faq">
       <div class="card faq-card reveal"><h3 class="sub">What is System 0.5?</h3><p>System 0.5 is a learned layer between a frozen vision-language-action (VLA) policy and System 0, the controller and the robot body. Once per 50 ms tick it corrects the arm part of each command so that every action chunk moves the arm as it would under the System 0 that recorded the policy's demonstrations.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">What is the nominal execution of a chunk?</h3><p>The nominal execution is the trajectory that the nominal System 0, the one under which the demonstrations were recorded, would produce from the state where the chunk actually starts. It restarts from the actual state at every chunk, so the error one chunk leaves is not carried into the next.</p></div>
-      <div class="card faq-card reveal"><h3 class="sub">Why not make the arm follow the command?</h3><p>Under LIBERO's own controller the hand moves about 0.22 of each commanded step per tick, and the policy learned this partial motion. Trained toward the command instead of the nominal execution, the same layer succeeds in 25.6% of episodes under changes outside its training distribution, against 76.9% for the policy without a layer. In a run that records the tracking error, it raises the error to 15.4 mm, against 6.8 mm without a layer and 6.0 mm for System 0.5.</p></div>
+      <div class="card faq-card reveal"><h3 class="sub">Why not make the arm follow the command?</h3><p>The command coincides with the nominal execution only when the controller completes each command within one tick or when the demonstrated actions are themselves the executed motion. Under LIBERO's own controller the hand moves about 0.22 of each commanded step per tick, and the policy learned this partial motion. Trained toward the command instead of the nominal execution, the same layer succeeds in 25.6% of episodes under changes outside its training distribution, against 76.9% for the policy without a layer. In the run of all 11 methods, which records the tracking error, it raises the error to 15.4 mm, against 6.8 mm without a layer and 6.0 mm for System 0.5.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">Does System 0.5 retrain the VLA or need the parameters of System 0?</h3><p>No. The VLA stays frozen, and the layer never receives the parameters of System 0. It identifies the current System 0 from its own history of commands and measured motion, using recursive least-squares statistics and an encoder that summarizes them as a 64-dimensional vector.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">How is System 0.5 trained?</h3><p>In simulation, by gradients through a learned forward model and without reinforcement learning. Training copies the simulator state at each chunk's start to record the nominal execution, and the forward model's sensitivity turns other commands into the change of motion they would cause. Training replays recorded π<sub>0.5</sub> chunks and never queries the VLA. At deployment one tick takes about 1 ms on one CPU thread.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">What results does System 0.5 achieve?</h3><p>With π<sub>0.5</sub> on LIBERO, System 0.5 reaches 72.7% success on RoboStress against 56.6% best reported, and 68.1% on the J-PARC joint-fault benchmark against 61.7%. Over eight System 0 changes outside its training distribution it reaches 84.7%, above all four baselines (best 79.4%), and placed unchanged below OpenVLA-OFT and GR00T N1.7 it raises their success from 59.7 to 75.6% and from 59.4 to 80.0%. On a real UR5e it lowers the tracking error from 9.0 to 1.2 mm at every one of 30 placements and lowers the median task time from 114 to 54 s.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">Does System 0.5 work with other VLA policies?</h3><p>Yes, under the eight changes outside the training distribution. The layer trained on π<sub>0.5</sub> chunks, placed unchanged below OpenVLA-OFT and GR00T N1.7, raises their success from 59.7 to 75.6% and from 59.4 to 80.0% (one-sided bootstrap p &lt; 0.001). Under the nominal System 0 their success does not fall (91.1 to 93.1% and 92.2 to 92.2% over 360 episodes).</p></div>
-      <div class="card faq-card reveal"><h3 class="sub">What are the limits of System 0.5?</h3><p>The layer assumes that its own measurements are not delayed; on the UR5e, whose measurements are late, the second layer is trained with the measurement lag varied. On the UR5e it lowers the tracking error at every one of 30 placements and completes 21 of 30 trials against 16 without a layer (one-sided sign test p = 0.063); the change on that arm shortens every step without changing its direction, so its measured cost is time. Under a joint range limit or a lock, where no command can produce part of the motion, System 0.5 improves on base by 3.5 to 7.6 points, against 17.5 to 18.0 points under joint friction.</p></div>
+      <div class="card faq-card reveal"><h3 class="sub">What are the limits of System 0.5?</h3><p>Under two of the eight changes outside the training distribution the tracking error rises: under a rate limit on commands, which bounds the change of the command within one tick and thereby the correction, and under a height-dependent stiffness during the first second of an episode (10.5 mm against 4.5 mm without a layer at the middle setting), because the history at that time still comes from the previous episode. In replay under the nominal System 0, the layer raises the tracking error by 0.7 mm. The layer trained in LIBERO assumes that its measurements are not delayed. For the UR5e, whose measurements are late, System 0.5 was retrained in a kinematic simulator fitted to that robot with the measurement delay varied, so the change there lies within its training distribution. On the UR5e it lowers the tracking error at every one of 30 placements and completes 21 of 30 trials against 16 without a layer (one-sided sign test p = 0.063). Under a joint range limit or a lock, where no command can produce part of the motion, System 0.5 improves on base by 3.5 to 7.6 points, against 17.5 to 18.0 points under joint friction.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">Are the paper and code available?</h3><p>The paper is under review and the code will be released upon publication. This page shows the method, the results and all 90 UR5e hardware trials.</p></div>
     </div>
   </div>
@@ -904,8 +905,8 @@
       </ul>
     </div>
     <div class="prose reveal">
-      <p>A vision-language-action (VLA) policy is trained under one controller and robot body, its nominal System 0, but System 0 changes in use. Joint faults lower the LIBERO success of π<sub>0.5</sub> from above 95% to below 57%. Existing remedies adapt the policy with further training, or keep it frozen and correct its execution. We present <b>System 0.5</b>, a layer below a frozen VLA that corrects each command toward the nominal execution, the motion that the nominal System 0 would produce for the same action chunk. The tracking error is the distance of the executed motion from the nominal execution, and success falls as it grows. The layer identifies System 0 from its own history and is trained on this error through a learned forward model, without any task reward. Under eight changes of System 0 outside the training distribution, success rises more where System 0.5 lowers the error more. The same layer trained toward the command lowers success from 76.9% (no layer) to 25.6%. System 0.5 outperforms four baselines under these changes and in our experiments exceeds the best mean success reported on two joint-fault benchmarks. The layer retrained for a real UR5e lowers the tracking error in free motion by 87% and more than halves the median task time.</p>
-    <p class="scope"><b>Scope.</b> Simulation tests use the public π<sub>0.5</sub> LIBERO checkpoint, and the layer trained on its chunks runs unchanged below OpenVLA-OFT and GR00T&nbsp;N1.7; the eight changes outside the training distribution run on the ten LIBERO-Spatial tasks. On the UR5e, the change to System&nbsp;0 shortens every commanded step without changing its direction, and the success difference (21 vs 16 of 30 trials) gives p&nbsp;=&nbsp;0.063 in the one-sided sign test fixed before the experiment.</p>
+      <p>Vision-language-action (VLA) policies output action chunks that a controller and the robot body, jointly termed System 0, convert into motion. During deployment, System 0 departs from the nominal System 0 under which the demonstrations were recorded, so that identical chunks yield a different motion. The tracking error is the distance between the executed motion and the nominal execution, that is, the motion under the nominal System 0. On two joint-fault benchmarks, such changes lower the LIBERO success of π<sub>0.5</sub> from above 95% to below 57%. Existing methods cannot restore the nominal execution in real time when a new change occurs. We propose <b>System 0.5</b>, a layer between a frozen VLA and System 0 that corrects each command toward the nominal execution of its chunk. System 0.5 identifies System 0 from its own recent commands and the measured motion, and is trained without reinforcement learning to reduce the tracking error through a learned forward model. Across eight changes of System 0 outside the training distribution, success rises more where System 0.5 lowers the error more, and System 0.5 outperforms four baselines. Trained toward the command instead, the same layer lowers success from 76.9% (no layer) to 25.6%. In our experiments, System 0.5 exceeds the best mean success reported on both joint-fault benchmarks, and on a real UR5e it lowers the tracking error in free motion by 87% and cuts the median task time by more than half.</p>
+    <p class="scope"><b>Scope.</b> Simulation tests use the public π<sub>0.5</sub> LIBERO checkpoint, and the layer trained on its chunks runs unchanged below OpenVLA-OFT and GR00T&nbsp;N1.7; the eight changes outside the training distribution run on the ten LIBERO-Spatial tasks. On the UR5e, System&nbsp;0.5 was retrained in a simulator fitted to that robot, so the change to System&nbsp;0 lies within its training distribution. That change shortens every commanded step without changing its direction, and the success difference (21 vs 16 of 30 trials) gives p&nbsp;=&nbsp;0.063 in the pre-specified one-sided sign test.</p>
     </div>
   </div>
 </section>
@@ -950,8 +951,8 @@
   <div class="lb-bar" id="lb-t"></div>
 </div>
 
-<script src="static/data/system05_data.js?v=20261128"></script>
-<script src="static/videos/manifest.js?v=20261128"></script>
-<script src="static/system05.js?v=20261128"></script>
+<script src="static/data/system05_data.js?v=20261202"></script>
+<script src="static/videos/manifest.js?v=20261202"></script>
+<script src="static/system05.js?v=20261202"></script>
 </body>
 </html>

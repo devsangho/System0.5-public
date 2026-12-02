@@ -362,7 +362,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
     "<b>The VLA emits a chunk</b> of ten actions (end-effector translation, rotation and gripper). The VLA stays frozen; the gripper command passes through unchanged.",
     "<b>After every tick</b> the layer appends one entry: hand motion over the tick, wrist force, joint velocities, the command sent, the action the VLA had planned and the gripper command. RLS fits a map per lag d = 0…4 with a forgetting time of 20 s.",
     "<b>The encoder</b> turns the 48-entry window and the RLS statistics into z ∈ R<sup>64</sup>, a summary of the current System 0. Nothing about System 0's parameters is given.",
-    "<b>The action head</b> reads z, the statistics, the last three entries and the current chunk, and outputs the lead mix α, the matrix δK, the factors δk and a residual r.",
+    "<b>The action head</b> reads z, the statistics, the last three entries, the current chunk, the tick index and the current sensor readings, and outputs the lead mix α, the matrix δK, the factors δk and a residual r.",
     "<b>It sends</b> u = clip(a + Δu, −1, 1). System 0 moves the arm; the measured motion becomes the next history entry, closing the loop at 20 Hz.",
   ];
   const SEQ = [[["chunk", 10]], [["meas", 4], ["h2r", 2]], [["h2e", 3], ["r2e", 3]], [["e2h", 4]], [["u", 3], ["meas", 3]]];
@@ -463,7 +463,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   }
   const CAP = {lead: "<b>Lead mix α.</b> Under a command delay, the head blends in actions the chunk plans for later ticks, so each command arrives when the plan needs it. Shown: the plan advanced by 1.5 ticks.",
                dk: "<b>δK and δk.</b> A 3×3 matrix rescales and rotates the translation commands; three factors rescale the rotation commands. Shown: a gain of 1.45 and a rotation of −17°, as for a stronger, rotated controller.",
-               r: "<b>Residual r.</b> Whatever the structured terms leave is added directly, per tick, from the same inputs."};
+               r: "<b>Residual r.</b> The residual covers the remaining changes: those whose inverse depends on the state, and those where a lock, range limit or speed cap makes part of the nominal execution infeasible."};
   const st = stage(cv, 1.6, (s) => {
     const {ctx, w, h} = s, m = ease3(s.t / 1.4);
     const L = 30, R = w - 20, cy = h * .5, sc = Math.min((R - L) / N * 1.05, h * .34);
@@ -649,11 +649,12 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   el("text", {x: (L + R) / 2, y: B + 42, "text-anchor": "middle"}).textContent = "change of tracking error, System 0.5 vs pass-through";
   el("text", {x: L - 44, y: T - 6}).textContent = "Δ success (pts)";
   el("text", {x: R, y: T + 4, "text-anchor": "end", class: "v", style: "font-size:13px"}).textContent = `Spearman ρ = ${D.sweep.rho.toFixed(2).replace("-", "−")}`;
-  const LV = {weak: "weak", main: "main", strong: "strong"};
+  const LV = {weak: "weak", main: "middle", strong: "strong"};
+  const FAM = {asym: "Direction-dependent command gain", curl: "Curl force field", drift: "Time-varying stiffness", jsimp: "Joint-space impedance controller", posk: "Height-dependent stiffness", quant: "Quantized commands", slew: "Rate limit on commands", visc: "Quadratic drag"};
   const nodes = pts.map(p => {
     const g = el("g", {}), out = p.d_err > xmax;
     const c = el("circle", {cx: X(p.d_err), cy: Y(0), r: 5, fill: p.d_err < 0 ? C.ours : C.base, opacity: 0}, g);
-    el("title", {}, c).textContent = `${p.family} (${LV[p.level]}): error ${p.d_err > 0 ? "+" : ""}${p.d_err.toFixed(1)}%, success ${p.pass_succ.toFixed(1)} → ${p.ours_succ.toFixed(1)}%`;
+    el("title", {}, c).textContent = `${FAM[p.family] || p.family} (${LV[p.level]} setting): error ${p.d_err > 0 ? "+" : ""}${p.d_err.toFixed(1)}%, success ${p.pass_succ.toFixed(1)} → ${p.ours_succ.toFixed(1)}%`;
     const tl = out ? el("text", {x: X(p.d_err) - 8, y: Y(p.d_succ) - 8, "text-anchor": "end", fill: C.muted, opacity: 0}, g) : null;
     if (tl) tl.textContent = `+${Math.round(p.d_err)}%`;
     return {p, c, tl};
