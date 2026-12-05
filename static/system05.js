@@ -361,7 +361,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   const CAP = [
     "<b>The VLA emits a chunk</b> of ten actions (end-effector translation, rotation and gripper). The VLA stays frozen; the gripper command passes through unchanged.",
     "<b>After every tick</b> the layer appends one entry: hand motion over the tick, wrist force, joint velocities, the command sent, the action the VLA had planned and the gripper command. RLS fits a map per lag d = 0…4 with a forgetting time of 20 s.",
-    "<b>The encoder</b> turns the 48-entry window and the RLS statistics into z ∈ R<sup>64</sup>, a summary of the current System 0. Nothing about System 0's parameters is given.",
+    "<b>The encoder</b> turns the 48-entry window and the RLS statistics into z ∈ R<sup>64</sup>, which represents the dynamics of the current System 0. The layer is never given the parameters of System 0.",
     "<b>The action head</b> reads z, the statistics, the last three entries, the current chunk, the tick index and the current sensor readings, and outputs the lead mix α, the matrix δK, the factors δk and a residual r.",
     "<b>It sends</b> u = clip(a + Δu, −1, 1). System 0 moves the arm; the measured motion becomes the next history entry, closing the loop at 20 Hz.",
   ];
@@ -463,7 +463,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   }
   const CAP = {lead: "<b>Lead mix α.</b> Under a command delay, the head blends in actions the chunk plans for later ticks, so each command arrives when the plan needs it. Shown: the plan advanced by 1.5 ticks.",
                dk: "<b>δK and δk.</b> A 3×3 matrix rescales and rotates the translation commands; three factors rescale the rotation commands. Shown: a gain of 1.45 and a rotation of −17°, as for a stronger, rotated controller.",
-               r: "<b>Residual r.</b> The residual covers the remaining changes: those whose inverse depends on the state, and those where a lock, range limit or speed cap makes part of the nominal execution infeasible."};
+               r: "<b>Residual r.</b> The residual covers the remaining changes, such as those whose inverse depends on the state."};
   const st = stage(cv, 1.6, (s) => {
     const {ctx, w, h} = s, m = ease3(s.t / 1.4);
     const L = 30, R = w - 20, cy = h * .5, sc = Math.min((R - L) / N * 1.05, h * .34);
@@ -570,7 +570,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
     el("text", {x: (L + R) / 2, y: H - 6, "text-anchor": "middle"}).textContent = "success (%)";
     $("#ext-best-name").textContent = BEST[b];
     $("#ext-kpis").innerHTML = `<div class="kpi ours"><div class="k">System 0.5 · mean</div><div class="v">${E.mean.ours.toFixed(1)}<small>%</small></div><div class="s">${b === "rs" ? "7 RoboStress scenarios" : "6 J-PARC settings"}</div></div>
-      <div class="kpi"><div class="k">${BEST[b]} · as reported</div><div class="v">${E.mean.rep_best.toFixed(1)}<small>%</small></div><div class="s">best reported method</div></div>
+      <div class="kpi"><div class="k">${BEST[b]} · as reported</div><div class="v">${E.mean.rep_best.toFixed(1)}<small>%</small></div><div class="s">best reported method, reference only</div></div>
       <div class="kpi"><div class="k">Gain over base</div><div class="v">+${E.gain.toFixed(1)}<small> pts</small></div><div class="s">vs +${E.gain_best.toFixed(1)} pts for ${BEST[b]}</div></div>`;
     if (shown) grow();
   }
@@ -597,10 +597,10 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
 (() => {
   const svg = $("#scatter"); if (!svg) return;
   const el = mk(svg), pts = D.scatter.points, L = 56, R = 540, T = 20, B = 350;
-  const xmin = 5.5, xmax = Math.ceil(Math.max(...pts.map(p => p.track)) + .5), ymin = 20, ymax = 95;
+  const xmin = Math.floor(Math.min(...pts.map(p => p.track)) - .5), xmax = Math.ceil(Math.max(...pts.map(p => p.track)) + .5), ymin = 20, ymax = 95;
   const X = v => L + (R - L) * (v - xmin) / (xmax - xmin), Y = v => B - (B - T) * (v - ymin) / (ymax - ymin);
   for (let v = 30; v <= 90; v += 10) { el("line", {x1: L, x2: R, y1: Y(v), y2: Y(v), class: "gl"}); el("text", {x: L - 10, y: Y(v) + 4, "text-anchor": "end"}).textContent = v + "%"; }
-  for (let v = 6; v <= xmax; v += 2) el("text", {x: X(v), y: B + 20, "text-anchor": "middle"}).textContent = v;
+  for (let v = Math.ceil(xmin / 2) * 2; v <= xmax; v += 2) el("text", {x: X(v), y: B + 20, "text-anchor": "middle"}).textContent = v;
   el("line", {x1: L, x2: R, y1: B, y2: B, class: "ax"});
   el("text", {x: (L + R) / 2, y: B + 42, "text-anchor": "middle"}).textContent = "mean tracking error against the nominal execution (mm)";
   el("text", {x: R, y: T + 4, "text-anchor": "end", class: "v", style: "font-size:13px"}).textContent = `Spearman ρ = ${D.scatter.rho.toFixed(2).replace("-", "−")}`;
@@ -612,7 +612,7 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
     const c = el("circle", {cx: X(p.track), cy: Y(ymin), r: ours ? 7 : 5, fill: ours ? C.ours : variant ? C.oursLight : C.base, opacity: 0}, g);
     el("title", {}, c).textContent = `${p.name}: ${p.track.toFixed(2)} mm, ${p.success.toFixed(1)}%`;
     const dy = p.key === "L13-L13v3-cmd" ? -14 : 0;
-    const tl = el("text", {x: p.key === "PASS" ? lx : X(p.track) + (p.track > 15 ? -12 : 12), y: p.key === "PASS" ? lyy + 4 : Y(p.success) + 4 + dy, "text-anchor": p.track > 15 ? "end" : "start", opacity: 0, fill: ours ? C.ink : C.muted, "font-weight": ours ? 600 : 400}, g);
+    const tl = el("text", {x: p.key === "PASS" ? lx : X(p.track) + (p.track > xmax - 3 ? -12 : 12), y: p.key === "PASS" ? lyy + 4 : Y(p.success) + 4 + dy, "text-anchor": p.track > xmax - 3 ? "end" : "start", opacity: 0, fill: ours ? C.ink : C.muted, "font-weight": ours ? 600 : 400}, g);
     tl.textContent = LBL[p.key] || p.name;
     const always = !!LBL[p.key];
     g.addEventListener("mouseenter", () => tl.setAttribute("opacity", 1)); g.addEventListener("mouseleave", () => tl.setAttribute("opacity", always ? 1 : 0));
