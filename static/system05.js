@@ -66,7 +66,14 @@ function txt(ctx, s, x, y, {size = 12, color = C.muted, mono = false, weight = 5
   ctx.fillText(s, x, y);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
-const cap = (ctx, s, x, y, o = {}) => txt(ctx, s.toUpperCase(), x, y, {size: 10, mono: true, color: C.muted, track: .08, ...o}); // G-24
+const cap = (ctx, s, x, y, o = {}) => {                                                                // G-24
+  s = s.toUpperCase(); let size = o.size || 10; const W = ctx.canvas.width / (devicePixelRatio || 1);
+  ctx.font = fnt(500, size, true); if ("letterSpacing" in ctx) ctx.letterSpacing = ".08em";
+  const tw = ctx.measureText(s).width; if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  const room = (o.align === "right" ? x : o.align === "center" ? 2 * Math.min(x, W - x) : W - x) - 8;
+  if (tw > room) size = Math.max(7, size * room / tw);
+  txt(ctx, s, x, y, {mono: true, color: C.muted, track: .08, ...o, size});
+};
 function txtBg(ctx, s, x, y, o = {}, bg = "#fff") {
   ctx.font = fnt(o.weight || 500, o.size || 12, o.mono); const tw = ctx.measureText(s).width, sz = o.size || 12;
   const x0 = o.align === "right" ? x - tw : o.align === "center" ? x - tw / 2 : x;
@@ -262,11 +269,16 @@ $$("[data-count]").forEach(el => onReveal(el.closest(".stat"), () => {
     polyline(ctx, nom, k, C.ours, LW.ours);
     const pc = at(cmd, k), pn = at(nom, k);
     dot(ctx, ...pc, 4.5, C.change); node(ctx, ...pn, C.ours);
-    txt(ctx, "follow the command", pc[0] - 4, pc[1] + 22, {size: 11, color: C.changeText, weight: 600, align: "right"});
+    const narrow = w < 500;
+    ctx.font = fnt(600, 11); const fw = ctx.measureText("follow the command").width;
+    const fx = clamp(pc[0] - 4, fw + 8, w - 8), fy = narrow ? pc[1] - 12 : pc[1] + 22;
+    txt(ctx, "follow the command", fx, fy, {size: 11, color: C.changeText, weight: 600, align: "right"});
     txt(ctx, "nominal", pn[0] + 12, pn[1] + 18, {size: 11, color: C.ours, weight: 600});
     cap(ctx, `tick ${Math.min(Math.floor(k), N)} / ${N}`, 16, 22);
     cap(ctx, `per tick: nominal ${RATIO.toFixed(2)} · command 1.00 of the step`, 16, 38);
-    if (k >= N) txt(ctx, `${(1 / RATIO).toFixed(1)}× farther per tick`, pc[0] - 4, pc[1] + 40, {size: 12, mono: true, color: C.ink, weight: 600, align: "right"});
+    if (k >= N) { const far = `${(1 / RATIO).toFixed(1)}× farther per tick`;
+      if (narrow) cap(ctx, far, 16, 54, {color: C.ink, weight: 600});
+      else txt(ctx, far, pc[0] - 4, pc[1] + 40, {size: 12, mono: true, color: C.ink, weight: 600, align: "right"}); }
   }, {dur: N * PER + .2});
   onReplay("cmd-replay", () => st.replay());
 })();
@@ -316,8 +328,9 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
     const a = at(act, k), b = at(cur.pts, uu), err = Math.hypot(a[0] - b[0], a[1] - b[1]) / L;
     ctx.strokeStyle = C.change; ctx.lineWidth = LW.change; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
     dot(ctx, ...a, 4, C.change); dot(ctx, ...b, 4.5, C.ours);
-    cap(ctx, mode === "chunk" ? "reference restarts from the actual state at every chunk" : "one reference from the episode start", 16, 22);
-    cap(ctx, "schematic · changed System 0: gain 1.35, rotated 17°", 16, h - 14, {size: 9.5});
+    const nr = w < 500;
+    cap(ctx, mode === "chunk" ? (nr ? "reference restarts at every chunk" : "reference restarts from the actual state at every chunk") : "one reference from the episode start", 16, 22);
+    cap(ctx, nr ? "schematic · gain 1.35, rotated 17°" : "schematic · changed System 0: gain 1.35, rotated 17°", 16, h - 14, {size: 9.5});
     $("#rs-err").textContent = err.toFixed(1) + " steps"; $("#rs-max").textContent = emax.toFixed(1) + " steps";
   }, {dur: N * PER + .2});
   seg($("#restart-chips"), k => { mode = k; st.replay(); });
@@ -496,18 +509,18 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   const capEl = $("#train-cap"), setSeg = seg($("#train-steps"), k => { auto = false; stp = +k; ts = 0; capEl.innerHTML = CAP[stp]; st.replay(); });
   const show = s => { stp = s; ts = 0; capEl.innerHTML = CAP[s]; setSeg && setSeg($$("#train-steps button")[s]); };
   const total = DUR.reduce((a, b) => a + b);
-  const st = stage(cv, w => w < 640 ? .72 : 2.3, (s, dt) => {
+  const st = stage(cv, w => w < 640 ? .68 : 2.3, (s, dt) => {
     const {ctx, w, h} = s;
     if (RM) { if (stp !== 4 && auto) show(4); ts = 99; } else { ts += dt; if (auto && ts > DUR[stp] && stp < 4) show(stp + 1); }
     const p = clamp(ts / (DUR[stp] * .7), 0, 1), narrow = w < 640;
-    const PW = narrow ? w : w * .6, L = 40, R = PW - 30, cy = h * (narrow ? .27 : .55), span = R - L;
+    const PW = narrow ? w : w * .6, L = 40, R = PW - 30, cy = h * (narrow ? .31 : .55), span = R - L;
     const ref = [...Array(H + 1)].map((_, j) => [L + span * j / H, cy - Math.sin(j / H * 2.2) * h * .16]);
     const act = ref.map(([x, y], j) => [x, y + Math.pow(j / H, 1.5) * h * .2]);
     const cf = act.map(([x, y], j) => [x, lerp(y, ref[j][1], .78 * (stp >= 3 ? (stp === 3 ? ease3(p) : 1) : 0))]);
     cap(ctx, "one chunk · 8 ticks", L, 22);
     dot(ctx, ...ref[0], 4.5, C.ink);
     if (stp === 0) { const o = ease3(p) * 18; ring(ctx, ref[0][0], ref[0][1] - o, 9, C.ours, .9); ring(ctx, ref[0][0], ref[0][1] + o, 9, C.change, .9); txt(ctx, "simulator state s(τn)", ref[0][0] + 14, ref[0][1] - 26, {size: 11, color: C.body}); txt(ctx, "copy", ref[0][0] + 16, ref[0][1] + 4, {size: 11, mono: true, color: C.ours}); }
-    if (stp >= 1) { polyline(ctx, ref, (stp === 1 ? p : 1) * H, C.ours, LW.ours); txt(ctx, "nominal execution (copy, nominal System 0)", L + span * .12, Math.min(...ref.map(q => q[1])) - 16, {size: 11, color: C.ours, weight: 600}); }
+    if (stp >= 1) { polyline(ctx, ref, (stp === 1 ? p : 1) * H, C.ours, LW.ours); txt(ctx, narrow ? "nominal execution (copy)" : "nominal execution (copy, nominal System 0)", L + span * .12, Math.min(...ref.map(q => q[1])) - 16, {size: 11, color: C.ours, weight: 600}); }
     if (stp >= 2) {
       const u = (stp === 2 ? p : 1) * H; polyline(ctx, act, u, C.change, LW.change, DASH.change);
       for (let j = 1; j <= Math.floor(u); j++) { ctx.strokeStyle = C.change; ctx.globalAlpha = stp === 2 ? .8 : .25; ctx.lineWidth = LW.ref; ctx.beginPath(); ctx.moveTo(act[j][0], act[j][1]); ctx.lineTo(...ref[j]); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -530,11 +543,11 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
       txt(ctx, "= change of motion", bx, py + H * cs / 2 + 18, {size: 11, mono: true, color: C.muted});
     }
     if (stp >= 4) {
-      const bw1 = narrow ? 130 : 170, bw2 = narrow ? 118 : 130, gap = narrow ? 28 : 40, ly = py + H * cs + 30;
+      const bw1 = narrow ? 112 : 170, gap = narrow ? 20 : 40, bw2 = narrow ? Math.min(118, w - px - bw1 - gap - 8) : 130, ly = py + H * cs + 30;
       rr(ctx, px, ly, bw1, 40, 3); ctx.fillStyle = C.ink; ctx.fill();
-      txt(ctx, "∇ loss(e′)", px + 14, ly + 25, {size: 13, mono: true, color: "#fff", weight: 600});
+      txt(ctx, "∇ loss(e′)", px + (narrow ? 10 : 14), ly + 25, {size: narrow ? 12 : 13, mono: true, color: "#fff", weight: 600});
       const hx = px + bw1 + gap, hy = ly + 20; rr(ctx, hx, ly, bw2, 40, 3); ctx.strokeStyle = C.ours; ctx.lineWidth = 1.5; ctx.stroke();
-      txt(ctx, "head + encoder", hx + 14, ly + 25, {size: 12, color: C.ours, weight: 600});
+      txt(ctx, "head + encoder", hx + (narrow ? 8 : 14), ly + 25, {size: narrow ? 11 : 12, color: C.ours, weight: 600});
       const u = Math.min(ts, DUR[4]) * 1.3 % 1; for (let i = 0; i < 3; i++) { const v = (u + i / 3) % 1; dot(ctx, lerp(px + bw1 + 2, hx - 4, v), hy, 3.4, C.ours); }
       cap(ctx, "forward model frozen", px, ly + 62);
     }
