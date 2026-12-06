@@ -359,11 +359,11 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   el("text", {x: 492, y: 186, fill: C.nBody, "font-size": 12, "font-family": FONT}).textContent = "z";
   const pulses = el("g", {});
   const CAP = [
-    "<b>The VLA emits a chunk</b> of ten actions (end-effector translation, rotation and gripper). The VLA stays frozen; the gripper command passes through unchanged.",
-    "<b>After every tick</b> the layer appends one entry: hand motion over the tick, wrist force, joint velocities, the command sent, the action the VLA had planned and the gripper command. RLS fits a map per lag d = 0…4 with a forgetting time of 20 s.",
-    "<b>The encoder</b> turns the 48-entry window and the RLS statistics into z ∈ R<sup>64</sup>, which represents the dynamics of the current System 0. The layer is never given the parameters of System 0.",
-    "<b>The action head</b> reads z, the statistics, the last three entries, the current chunk, the tick index and the current sensor readings, and outputs the lead mix α, the matrix δK, the factors δk and a residual r.",
-    "<b>It sends</b> u = clip(a + Δu, −1, 1). System 0 moves the arm; the measured motion becomes the next history entry, closing the loop at 20 Hz.",
+    "<b>The VLA emits a chunk</b> of ten actions. The VLA stays frozen and the gripper command passes through.",
+    "<b>Each tick</b> the layer appends the hand motion, wrist force, joint velocities and the command sent to its history, and RLS fits a map per lag.",
+    "<b>The encoder</b> maps the last 48 entries and the RLS statistics to z ∈ R<sup>64</sup>.",
+    "<b>The action head</b> outputs α, δK, δk and r from z and the chunk.",
+    "<b>It sends</b> u = clip(a + Δu, −1, 1), and the measured motion becomes the next entry.",
   ];
   const SEQ = [[["chunk", 10]], [["meas", 4], ["h2r", 2]], [["h2e", 3], ["r2e", 3]], [["e2h", 4]], [["u", 3], ["meas", 3]]];
   const ACT = [["vla", "head"], ["hist", "rls"], ["hist", "rls", "enc"], ["enc", "head"], ["head", "s0"]];
@@ -461,9 +461,9 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
     if (term === "dk") { const sc = 1 + .45 * s, r = -.3 * s, [x, y] = a[i]; return [sc * (x * Math.cos(r) - y * Math.sin(r)), sc * (x * Math.sin(r) + y * Math.cos(r))]; }
     const r = [.22 * Math.sin(i * 1.7), .18 * Math.cos(i * 1.1)]; return [a[i][0] + r[0] * s, a[i][1] + r[1] * s];
   }
-  const CAP = {lead: "<b>Lead mix α.</b> Under a command delay, the head blends in actions the chunk plans for later ticks, so each command arrives when the plan needs it. Shown: the plan advanced by 1.5 ticks.",
-               dk: "<b>δK and δk.</b> A 3×3 matrix rescales and rotates the translation commands; three factors rescale the rotation commands. Shown: a gain of 1.45 and a rotation of −17°, as for a stronger, rotated controller.",
-               r: "<b>Residual r.</b> The residual covers the remaining changes, such as those whose inverse depends on the state."};
+  const CAP = {lead: "<b>Lead mix α.</b> Under a delay, the head blends in actions planned for later ticks. Shown: 1.5 ticks ahead.",
+               dk: "<b>δK and δk.</b> Rescale and rotate the commands. Shown: gain 1.45, rotation −17°.",
+               r: "<b>Residual r.</b> Covers the remaining changes."};
   const st = stage(cv, 1.6, (s) => {
     const {ctx, w, h} = s, m = ease3(s.t / 1.4);
     const L = 30, R = w - 20, cy = h * .5, sc = Math.min((R - L) / N * 1.05, h * .34);
@@ -486,11 +486,11 @@ function hbars(el, rows, {max = 100, marker = null, replayId = null} = {}) {
   const cv = $("#train-cv"); if (!cv) return;
   const DUR = [2.6, 2.8, 2.8, 3.6, 2.8], H = 8;
   const CAP = [
-    "<b>1 · Copy.</b> At the start of every chunk, training copies the full simulator state. A System 0 is sampled per episode from the controller, body and joint families (70% of episodes changed).",
-    "<b>2 · Nominal run.</b> The copy runs the chunk under the nominal System 0. Its trajectory is the chunk's nominal execution, the training target. A robot under a changed System 0 never shows this motion, so the copy is the only place to record it.",
-    "<b>3 · Changed run.</b> The simulator is restored to the copy and the chunk runs under the changed System 0 with the current layer. The tracking error e is the gap from the nominal execution in position, orientation and contact force.",
-    "<b>4 · Counterfactual through J.</b> Without running the simulator again, the head proposes the command u′ it would send now. The frozen forward model's sensitivity J turns u′ − u into the change of motion it would cause, summed from the chunk's first tick: e′ = e + Σ J (u′ − u).",
-    "<b>5 · Gradient step.</b> The loss on e′ is differentiable in u′, so gradients flow through J into the action head and the encoder. No reward, no value function, no policy-gradient estimate.",
+    "<b>1 · Copy.</b> At each chunk start, training copies the simulator state.",
+    "<b>2 · Nominal run.</b> The copy runs the chunk under the nominal System 0. Its motion is the target.",
+    "<b>3 · Changed run.</b> The chunk runs under a random change with the current layer. The gap is the tracking error e.",
+    "<b>4 · Counterfactual.</b> J turns another command u′ into the error it would cause: e′ = e + Σ J (u′ − u).",
+    "<b>5 · Gradient step.</b> Gradients of the loss on e′ flow through J into the head and the encoder.",
   ];
   let stp = 0, ts = 0, auto = true;
   const capEl = $("#train-cap"), setSeg = seg($("#train-steps"), k => { auto = false; stp = +k; ts = 0; capEl.innerHTML = CAP[stp]; st.replay(); });
