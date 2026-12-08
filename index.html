@@ -20,7 +20,7 @@
 <meta property="og:title" content="System 0.5: Learning to Restore Nominal VLA Execution Under Unknown Low-Level Changes">
 <meta property="og:description" content="A learned layer between a frozen VLA and System 0 that corrects each command toward the nominal execution of its chunk. 76.9% to 84.7% success under eight changes absent from training; 9.0 to 1.2 mm tracking error on a real UR5e.">
 <meta property="og:url" content="https://devsangho.github.io/System0.5-public/">
-<meta property="og:updated_time" content="2026-12-05T18:00:00+09:00">
+<meta property="og:updated_time" content="2026-12-08T18:00:00+09:00">
 <meta property="og:image" content="https://devsangho.github.io/System0.5-public/static/og.jpg?v=4">
 <meta property="og:image:secure_url" content="https://devsangho.github.io/System0.5-public/static/og.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
@@ -40,7 +40,7 @@
 <meta property="og:video:height" content="240">
 <meta property="og:video:alt" content="Real UR5e, one placement: pass-through, online gain calibrator and System 0.5 side by side at 4x real time">
 <meta property="article:published_time" content="2026-11-23T11:00:00+09:00">
-<meta property="article:modified_time" content="2026-12-05T18:00:00+09:00">
+<meta property="article:modified_time" content="2026-12-08T18:00:00+09:00">
 <meta property="article:author" content="Sangho Yun">
 <meta property="article:author" content="Minsoo Kim">
 <meta property="article:author" content="Hwanjo Yu">
@@ -68,7 +68,9 @@
 <meta name="citation_author" content="Kim, Minsoo">
 <meta name="citation_author" content="Yu, Hwanjo">
 <meta name="citation_author_institution" content="POSTECH">
-<meta name="citation_publication_date" content="2026/11/23">
+<meta name="citation_publication_date" content="2026/12/05">
+<meta name="citation_arxiv_id" content="2612.08624">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.08624">
 <meta name="citation_keywords" content="vision-language-action; VLA; action chunking; nominal execution; low-level control; controller change; joint faults; system identification; forward model; robot manipulation; pi0.5; LIBERO; UR5e">
 
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -102,7 +104,7 @@
     "@id": "https://devsangho.github.io/System0.5-public/#paper"
    },
    "primaryImageOfPage": "https://devsangho.github.io/System0.5-public/static/og.jpg?v=4",
-   "dateModified": "2026-12-05",
+   "dateModified": "2026-12-08",
    "inLanguage": "en"
   },
   {
@@ -177,7 +179,9 @@
      "description": "The controller and the robot body that turn a policy's action chunks into motion."
     }
    ],
-   "datePublished": "2026-11-23"
+   "datePublished": "2026-11-23",
+   "sameAs": ["https://arxiv.org/abs/2612.08624"],
+   "identifier": {"@type": "PropertyValue", "propertyID": "arXiv", "value": "2612.08624"}
   },
   {
    "@type": "FAQPage",
@@ -244,7 +248,7 @@
      "name": "Are the paper and code available?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "The paper is coming soon and the code will be released upon publication."
+      "text": "The paper is on arXiv (arXiv:2612.08624), and the code will be released upon publication."
      }
     }
    ]
@@ -541,7 +545,7 @@
       <a href="#hardware">UR5e</a>
       <a href="#faq">FAQ</a>
       <a href="#bibtex">BibTeX</a>
-      <span class="nav-cta off" aria-disabled="true">Paper (soon)</span>
+      <a class="nav-cta" href="https://arxiv.org/abs/2612.08624" target="_blank" rel="noopener">Paper</a>
     </nav>
   </div>
   <div class="progress" aria-hidden="true"></div>
@@ -564,7 +568,7 @@
       </div>
       <div class="btn-row">
         <a class="btn primary" href="#abstract">Read the abstract <span class="arr down" aria-hidden="true">↓</span></a>
-        <button class="btn disabled" type="button" disabled>Paper (soon)</button>
+        <a class="btn" href="https://arxiv.org/abs/2612.08624" target="_blank" rel="noopener">Paper (arXiv) <span class="arr" aria-hidden="true">↗</span></a>
         <button class="btn disabled" type="button" disabled>Code (soon)</button>
         <a class="btn" href="#bibtex">BibTeX</a>
       </div>
@@ -883,7 +887,7 @@
       <div class="card faq-card reveal"><h3 class="sub">How is System 0.5 trained?</h3><p>In simulation, by gradients through a learned forward model, without reinforcement learning or a task reward. Training replays recorded π<sub>0.5</sub> chunks and never queries the VLA.</p></div>
       <div class="card faq-card reveal"><h3 class="sub">Does System 0.5 work with other VLA policies?</h3><p>Yes. Trained only on π<sub>0.5</sub> rollouts and placed unchanged below OpenVLA-OFT and GR00T N1.7, it raises their success under the eight changes from 59.7 to 75.6% and from 59.4 to 80.0% (one training seed).</p></div>
       <div class="card faq-card reveal"><h3 class="sub">What are the limits of System 0.5?</h3><p>The tracking error rises under a rate limit on commands, and the link between the error and success is a correlation. On the UR5e the reference equals the command and the change lies within training, so that test checks neither. Under a joint lock or range limit, the gain over base is 3.5 to 7.6 points.</p></div>
-      <div class="card faq-card reveal"><h3 class="sub">Are the paper and code available?</h3><p>The paper is coming soon and the code will be released upon publication.</p></div>
+      <div class="card faq-card reveal"><h3 class="sub">Are the paper and code available?</h3><p>The paper is on arXiv (arXiv:2612.08624), and the code will be released upon publication.</p></div>
     </div>
   </div>
 </section>
@@ -916,10 +920,11 @@
     <div class="bibtex-card reveal">
       <button class="copy-btn" id="copy-bib" type="button">Copy</button>
       <div class="bibtex" id="bib-text">@article{yun2026system05,
-  title  = {System 0.5: Learning to Restore Nominal VLA Execution
-            Under Unknown Low-Level Changes},
-  author = {Yun, Sangho and Kim, Minsoo and Yu, Hwanjo},
-  year   = {2026}
+  title   = {System 0.5: Learning to Restore Nominal VLA Execution
+             Under Unknown Low-Level Changes},
+  author  = {Yun, Sangho and Kim, Minsoo and Yu, Hwanjo},
+  journal = {arXiv preprint arXiv:2612.08624},
+  year    = {2026}
 }</div>
     </div>
   </div>

@@ -14,6 +14,10 @@ authors:
     affiliation: POSTECH
 date-released: 2026-11-23
 url: "https://devsangho.github.io/System0.5-public/"
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.08624"
+    description: arXiv
 keywords:
   - vision-language-action
   - action chunking
@@ -34,3 +38,5 @@ preferred-citation:
       given-names: Hwanjo
       affiliation: POSTECH
   year: 2026
+  journal: "arXiv preprint arXiv:2612.08624"
+  url: "https://arxiv.org/abs/2612.08624"
